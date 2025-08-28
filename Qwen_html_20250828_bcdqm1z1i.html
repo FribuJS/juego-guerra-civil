@@ -1,0 +1,1461 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Guerra Civil Argentina - El Juego</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Georgia', serif;
+            background: linear-gradient(135deg, #2c3e50, #3498db, #e74c3c);
+            min-height: 100vh;
+            color: #2c3e50;
+            padding: 20px;
+            position: relative;
+        }
+        .game-container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            padding: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.2);
+        }
+        .game-header {
+            text-align: center;
+            padding: 20px;
+            background: linear-gradient(135deg, #1a5276, #2980b9);
+            color: white;
+            border-radius: 15px;
+            margin-bottom: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .game-header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+        .game-header p {
+            margin: 5px 0;
+        }
+        .rules-button {
+            background: linear-gradient(135deg, #27ae60, #229954);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            font-size: 1em;
+            border-radius: 20px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(39, 174, 96, 0.3);
+        }
+        .rules-button:hover {
+            background: linear-gradient(135deg, #229954, #1e8449);
+            transform: translateY(-2px);
+            box-shadow: 0 7px 20px rgba(39, 174, 96, 0.4);
+        }
+        .turn-indicator {
+            text-align: center;
+            padding: 15px;
+            margin-bottom: 20px;
+            border-radius: 10px;
+            font-size: 1.3em;
+            font-weight: bold;
+            color: white;
+            transition: background 0.3s ease;
+        }
+        .turn-indicator.federales {
+            background: linear-gradient(135deg, #e74c3c, #c0392b);
+        }
+        .turn-indicator.unitarios {
+            background: linear-gradient(135deg, #3498db, #2980b9);
+        }
+        .game-board {
+            display: grid;
+            grid-template-columns: 300px 1fr 300px;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+        .player-panel {
+            background: linear-gradient(135deg, #f8f9fa, #e9ecef);
+            border-radius: 15px;
+            padding: 20px;
+            border: 3px solid #dee2e6;
+            transition: all 0.3s ease;
+        }
+        .player-panel.active {
+            border-color: #27ae60;
+            box-shadow: 0 0 20px rgba(39, 174, 96, 0.4);
+            transform: scale(1.02);
+        }
+        .player-header {
+            text-align: center;
+            margin-bottom: 15px;
+        }
+        .player-header h3 {
+            font-size: 1.4em;
+            margin-bottom: 5px;
+        }
+        .player-faction {
+            padding: 5px 15px;
+            border-radius: 20px;
+            color: white;
+            font-weight: bold;
+            display: inline-block;
+            font-size: 0.9em;
+        }
+        .federales .player-faction {
+            background: #e74c3c;
+        }
+        .unitarios .player-faction {
+            background: #3498db;
+        }
+        .stat-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 12px;
+            margin: 5px 0;
+            background: rgba(255, 255, 255, 0.8);
+            border-radius: 8px;
+            border-left: 4px solid #3498db;
+        }
+        .stat-item.budget { border-left-color: #f39c12; }
+        .stat-item.leaders { border-left-color: #9b59b6; }
+        .stat-item.armament { border-left-color: #e74c3c; }
+        .stat-item.industries { border-left-color: #27ae60; }
+        .stat-item.territories { border-left-color: #34495e; }
+        .stat-value {
+            font-weight: bold;
+            color: #27ae60;
+        }
+        .map-container {
+            background: linear-gradient(135deg, #ecf0f1, #bdc3c7);
+            border-radius: 15px;
+            padding: 20px;
+            text-align: center;
+            position: relative;
+        }
+        .map-title {
+            font-size: 1.2em;
+            margin-bottom: 15px;
+            font-weight: bold;
+        }
+        #game-map {
+            border: 3px solid #34495e;
+            border-radius: 10px;
+            background: #87ceeb;
+            cursor: default;
+        }
+        .tooltip {
+            position: absolute;
+            background: rgba(0,0,0,0.8);
+            color: white;
+            padding: 8px;
+            border-radius: 8px;
+            font-size: 0.9em;
+            pointer-events: none;
+            z-index: 100;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+            max-width: 200px;
+        }
+        .tooltip.show {
+            opacity: 1;
+        }
+        .roulette-section {
+            text-align: center;
+            background: linear-gradient(135deg, #f8f9fa, #e9ecef);
+            border-radius: 15px;
+            padding: 20px;
+        }
+        .roulette-container {
+            position: relative;
+            width: 250px;
+            height: 250px;
+            margin: 20px auto;
+        }
+        #roulette-canvas {
+            border: 4px solid #34495e;
+            border-radius: 50%;
+            background: white;
+        }
+        .roulette-pointer {
+            position: absolute;
+            top: -10px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 0;
+            height: 0;
+            border-left: 15px solid transparent;
+            border-right: 15px solid transparent;
+            border-top: 30px solid #2c3e50;
+            z-index: 10;
+        }
+        .spin-button {
+            background: linear-gradient(135deg, #27ae60, #229954);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            font-size: 1.2em;
+            border-radius: 25px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s ease;
+            margin-top: 15px;
+        }
+        .spin-button:hover:not(:disabled) {
+            background: linear-gradient(135deg, #229954, #1e8449);
+            transform: translateY(-2px);
+        }
+        .spin-button:disabled {
+            background: #95a5a6;
+            cursor: not-allowed;
+        }
+        .action-result {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 10px;
+            font-size: 1.1em;
+            font-weight: bold;
+            text-align: center;
+            display: none;
+            background: linear-gradient(135deg, #fff3cd, #ffeaa7);
+            border: 2px solid #f39c12;
+            color: #856404;
+        }
+        .action-result.show {
+            display: block;
+            animation: slideIn 0.5s ease;
+        }
+        .choice-panel {
+            margin-top: 20px;
+            padding: 20px;
+            background: linear-gradient(135deg, #e8f5e8, #d4edda);
+            border-radius: 15px;
+            border: 2px solid #27ae60;
+            display: none;
+        }
+        .choice-panel.show {
+            display: block;
+            animation: slideIn 0.5s ease;
+        }
+        .choice-title {
+            font-size: 1.2em;
+            font-weight: bold;
+            margin-bottom: 15px;
+            text-align: center;
+            color: #155724;
+        }
+        .choice-options {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+        .choice-option {
+            background: white;
+            border: 2px solid #27ae60;
+            border-radius: 10px;
+            padding: 12px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-align: center;
+        }
+        .choice-option:hover {
+            background: #27ae60;
+            color: white;
+        }
+        .choice-option.selected {
+            background: #27ae60;
+            color: white;
+        }
+        .confirm-button {
+            background: #3498db;
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 1.1em;
+            font-weight: bold;
+            display: block;
+            margin: 0 auto;
+        }
+        .confirm-button:hover:not(:disabled) {
+            background: #2980b9;
+        }
+        .confirm-button:disabled {
+            background: #95a5a6;
+            cursor: not-allowed;
+        }
+        .game-log {
+            background: #1a2530;
+            border-radius: 15px;
+            padding: 20px;
+            color: #e0e0e0;
+            max-height: 250px;
+            overflow-y: auto;
+            font-family: 'Courier New', monospace;
+        }
+        .log-title {
+            font-size: 1.2em;
+            font-weight: bold;
+            margin-bottom: 15px;
+            text-align: center;
+            color: #a0d8ff;
+        }
+        .log-entry {
+            margin: 5px 0;
+            padding: 8px;
+            border-left: 3px solid #3498db;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 5px;
+            font-size: 0.9em;
+            line-height: 1.4;
+        }
+        .log-entry.federales {
+            border-left-color: #e74c3c;
+            color: #e74c3c;
+        }
+        .log-entry.unitarios {
+            border-left-color: #3498db;
+            color: #3498db;
+        }
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        @keyframes flash {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+        .flash {
+            animation: flash 0.5s ease-in-out;
+        }
+        .rules-modal {
+            display: none;
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 80%;
+            max-width: 700px;
+            max-height: 85vh;
+            background: linear-gradient(135deg, #1a5276, #2980b9);
+            border-radius: 15px;
+            padding: 25px;
+            color: white;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.4);
+            z-index: 1000;
+            overflow-y: auto;
+            border: 2px solid rgba(255,255,255,0.1);
+        }
+        .rules-header {
+            text-align: center;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid rgba(255,255,255,0.2);
+        }
+        .rules-header h2 {
+            font-size: 2em;
+            margin-bottom: 10px;
+            color: #f8f9fa;
+        }
+        .rules-header p {
+            color: #a0d8ff;
+            font-size: 1.1em;
+        }
+        .rules-content {
+            line-height: 1.6;
+            font-size: 0.95em;
+            color: #d1e7ff;
+        }
+        .rules-section {
+            margin-bottom: 25px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+        .rules-section h3 {
+            color: #f8f9fa;
+            margin-bottom: 10px;
+            font-size: 1.3em;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .rules-section ul {
+            margin-left: 20px;
+            margin-top: 10px;
+        }
+        .rules-section li {
+            margin: 8px 0;
+        }
+        .credits {
+            text-align: center;
+            margin-top: 20px;
+            padding-top: 15px;
+            border-top: 1px solid rgba(255,255,255,0.1);
+            color: #95a5a6;
+            font-size: 0.9em;
+        }
+        .rules-buttons {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            margin-top: 20px;
+        }
+        .close-button {
+            background: linear-gradient(135deg, #3498db, #2980b9);
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            font-size: 1.1em;
+            border-radius: 20px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(52, 152, 219, 0.3);
+        }
+        .close-button:hover {
+            background: linear-gradient(135deg, #2980b9, #21618c);
+            transform: translateY(-2px);
+            box-shadow: 0 7px 20px rgba(52, 152, 219, 0.4);
+        }
+        .restart-button {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: linear-gradient(135deg, #27ae60, #229954);
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            font-size: 1.3em;
+            border-radius: 25px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s ease;
+            box-shadow: 0 10px 25px rgba(39, 174, 96, 0.4);
+            z-index: 1000;
+            display: none;
+        }
+        .restart-button:hover {
+            background: linear-gradient(135deg, #229954, #1e8449);
+            transform: translateY(-3px);
+            box-shadow: 0 15px 30px rgba(39, 174, 96, 0.5);
+        }
+        @media (max-width: 1200px) {
+            .game-board {
+                grid-template-columns: 1fr;
+                gap: 15px;
+            }
+            .rules-modal {
+                width: 90%;
+                padding: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <div class="game-header">
+            <div>
+                <h1>🏛️ Guerra Civil Argentina 🗡️</h1>
+                <p>El enfrentamiento épico entre Federales y Unitarios (1816-1870)</p>
+            </div>
+            <button class="rules-button" id="rules-btn">📚 Reglas</button>
+        </div>
+        <div class="turn-indicator federales" id="turn-indicator">
+            Turno del Jugador 1 - Federales
+        </div>
+        <div class="game-board">
+            <div class="player-panel federales active" id="player1-panel">
+                <div class="player-header">
+                    <h3>Rosas</h3>
+                    <div class="player-faction">⚔️ Federales</div>
+                </div>
+                <div class="stat-item budget">
+                    <span>💰 Presupuesto:</span>
+                    <span class="stat-value" id="p1-budget">$250,000</span>
+                </div>
+                <div class="stat-item leaders">
+                    <span>👑 Líderes:</span>
+                    <span class="stat-value" id="p1-leaders">0</span>
+                </div>
+                <div class="stat-item armament">
+                    <span>⚔️ Armamento:</span>
+                    <span class="stat-value" id="p1-armament">0</span>
+                </div>
+                <div class="stat-item industries">
+                    <span>🏭 Industrias:</span>
+                    <span class="stat-value" id="p1-industries">0</span>
+                </div>
+                <div class="stat-item territories">
+                    <span>🗺️ Territorios:</span>
+                    <span class="stat-value" id="p1-territories">0</span>
+                </div>
+            </div>
+            <div class="map-container">
+                <div class="map-title">🗺️ Provincias Unidas del Río de la Plata - 1816</div>
+                <canvas id="game-map" width="500" height="400"></canvas>
+                <div class="tooltip" id="tooltip"></div>
+            </div>
+            <div class="player-panel unitarios" id="player2-panel">
+                <div class="player-header">
+                    <h3>Rivadavia</h3>
+                    <div class="player-faction">🎖️ Unitarios</div>
+                </div>
+                <div class="stat-item budget">
+                    <span>💰 Presupuesto:</span>
+                    <span class="stat-value" id="p2-budget">$250,000</span>
+                </div>
+                <div class="stat-item leaders">
+                    <span>👑 Líderes:</span>
+                    <span class="stat-value" id="p2-leaders">0</span>
+                </div>
+                <div class="stat-item armament">
+                    <span>⚔️ Armamento:</span>
+                    <span class="stat-value" id="p2-armament">0</span>
+                </div>
+                <div class="stat-item industries">
+                    <span>🏭 Industrias:</span>
+                    <span class="stat-value" id="p2-industries">0</span>
+                </div>
+                <div class="stat-item territories">
+                    <span>🗺️ Territorios:</span>
+                    <span class="stat-value" id="p2-territories">0</span>
+                </div>
+            </div>
+        </div>
+        <div class="roulette-section">
+            <h3>🎯 Rueda del Destino</h3>
+            <div class="roulette-container">
+                <div class="roulette-pointer"></div>
+                <canvas id="roulette-canvas" width="250" height="250"></canvas>
+            </div>
+            <button class="spin-button" id="spin-btn">🎲 Girar la Rueda</button>
+            <div class="action-result" id="action-result"></div>
+        </div>
+        <div class="choice-panel" id="choice-panel">
+            <div class="choice-title" id="choice-title">Elige tu opción</div>
+            <div class="choice-options" id="choice-options"></div>
+            <button class="confirm-button" id="confirm-choice">Confirmar Elección</button>
+        </div>
+        <div class="game-log">
+            <div class="log-title">📜 Crónicas de la Guerra Civil</div>
+            <div id="log-content"></div>
+        </div>
+    </div>
+
+    <!-- Modal de Reglas -->
+    <div class="rules-modal" id="rules-modal">
+        <div class="rules-header">
+            <h2>📜 Reglas del Juego</h2>
+            <p>Guerra Civil Argentina (1816-1870)</p>
+        </div>
+        <div class="rules-content">
+            <div class="rules-section">
+                <h3>🏛️ Bienvenida</h3>
+                <p>Este juego recrea el enfrentamiento histórico entre Federales y Unitarios por el control del Río de la Plata entre 1816 y 1870. Asume el rol de un líder histórico y lucha por el dominio político, económico y militar del país.</p>
+            </div>
+            
+            <div class="rules-section">
+                <h3>🎯 Objetivo</h3>
+                <p>El objetivo es superar al oponente mediante estrategia, economía y poder militar. Al final de la Ronda 15, se determinará el ganador basado en una comparación de estadísticas totales:</p>
+                <ul>
+                    <li>Se suman todas las estadísticas: Presupuesto + Líderes + Armamento + Territorios + Industrias</li>
+                    <li>El jugador con la suma más alta gana la guerra civil</li>
+                </ul>
+            </div>
+            
+            <div class="rules-section">
+                <h3>🔄 Cómo Jugar</h3>
+                <p>Los jugadores se alternan en turnos. En cada turno:</p>
+                <ul>
+                    <li><strong>1. Rueda del Destino:</strong> Gira la ruleta para obtener beneficios o penalizaciones aleatorias.</li>
+                    <li><strong>2. Acciones Estratégicas:</strong> Haz clic en provincias o industrias para comprarlas (si están libres y tienes presupuesto) o venderlas (por 60% de su valor).</li>
+                    <li><strong>3. Ingresos:</strong> Las industrias y provincias generan dinero automáticamente cada turno.</li>
+                </ul>
+            </div>
+            
+            <div class="rules-section">
+                <h3>🗺️ Mapa e Interacción</h3>
+                <p>El mapa muestra las provincias y industrias:</p>
+                <ul>
+                    <li><strong>Provincias:</strong> Círculos que puedes conquistar para expandir tu territorio.</li>
+                    <li><strong>Industrias:</strong> Cuadrados que generan ingresos constantes.</li>
+                    <li><strong>Colores:</strong> Rojo = Federales, Azul = Unitarios, Gris = Neutral.</li>
+                    <li><strong>Íconos:</strong> "F" = Federal, "U" = Unitario (en el mapa).</li>
+                </ul>
+            </div>
+            
+            <div class="rules-section">
+                <h3>💡 Consejos Estratégicos</h3>
+                <ul>
+                    <li>Equilibra tus inversiones entre territorios, industrias y armamento.</li>
+                    <li>Usa la ruleta estratégicamente para obtener ventajas.</li>
+                    <li>Planifica tus compras para no quedarte sin presupuesto.</li>
+                    <li>Considera sabotear industrias enemigas para debilitarlos.</li>
+                </ul>
+            </div>
+            
+            <div class="credits">
+                Juego creado por: Serrano Axel y Thiago García
+            </div>
+        </div>
+        <div class="rules-buttons">
+            <button class="close-button" id="close-rules">Cerrar</button>
+        </div>
+    </div>
+
+    <!-- Botón de Reinicio -->
+    <button class="restart-button" id="restart-btn">Volver a Jugar</button>
+
+    <script>
+        // Datos del juego
+        const provinces = [
+            { name: "Buenos Aires", price: 50000, x: 380, y: 300, owner: null, radius: 25, income: 3000 },
+            { name: "Córdoba", price: 40000, x: 280, y: 200, owner: null, radius: 20, income: 2500 },
+            { name: "Tucumán", price: 35000, x: 260, y: 120, owner: null, radius: 18, income: 2000 },
+            { name: "Salta", price: 30000, x: 220, y: 80, owner: null, radius: 16, income: 1800 },
+            { name: "Mendoza", price: 35000, x: 180, y: 220, owner: null, radius: 18, income: 2200 },
+            { name: "Santa Fe", price: 40000, x: 350, y: 220, owner: null, radius: 20, income: 2700 },
+            { name: "Entre Ríos", price: 30000, x: 380, y: 200, owner: null, radius: 16, income: 1900 },
+            { name: "Corrientes", price: 30000, x: 400, y: 160, owner: null, radius: 16, income: 1900 },
+            { name: "Santiago del Estero", price: 25000, x: 280, y: 160, owner: null, radius: 15, income: 1600 },
+            { name: "San Luis", price: 25000, x: 240, y: 240, owner: null, radius: 15, income: 1700 }
+        ];
+        const industries = [
+            { name: "Aduana BA", price: 35000, x: 400, y: 320, income: 12000, owner: null, active: true },
+            { name: "Manufactura Córdoba", price: 25000, x: 300, y: 220, income: 9000, owner: null, active: true },
+            { name: "Vinos Mendoza", price: 22000, x: 200, y: 240, income: 7500, owner: null, active: true },
+            { name: "Azúcar Tucumán", price: 30000, x: 280, y: 140, income: 10000, owner: null, active: true },
+            { name: "Ganadería Santa Fe", price: 28000, x: 370, y: 240, income: 9500, owner: null, active: true },
+            { name: "Saladeros Litoral", price: 24000, x: 420, y: 180, income: 8000, owner: null, active: true }
+        ];
+        const leaders = [
+            "José de San Martín", "Manuel Belgrano", "José Artigas", "Juan Manuel de Rosas",
+            "Facundo Quiroga", "Estanislao López", "Bernardino Rivadavia", "Bartolomé Mitre"
+        ];
+        const rouletteOptions = [
+            { type: "money", action: "gain", label: "💰 Ganar Dinero", color: "#f39c12" },
+            { type: "money", action: "lose", label: "💸 Perder Dinero", color: "#e74c3c" },
+            { type: "leader", action: "gain", label: "👑 Ganar Líder", color: "#9b59b6" },
+            { type: "leader", action: "lose", label: "💀 Perder Líder", color: "#8e44ad" },
+            { type: "armament", action: "gain", label: "⚔️ +1-3 Armamento", color: "#27ae60" },
+            { type: "armament", action: "lose", label: "🔫 -1-3 Armamento", color: "#c0392b" },
+            { type: "territory", action: "gain", label: "🗺️ Territorio Gratis", color: "#3498db" },
+            { type: "territory", action: "lose", label: "🏳️ Perder Territorio", color: "#34495e" },
+            { type: "industry", action: "gain", label: "🏭 Industria Gratis", color: "#16a085" },
+            { type: "industry", action: "lose", label: "🔥 Perder Industria", color: "#d35400" },
+            { type: "event", action: "historical", label: "📜 Bloqueo Anglo-Francés", color: "#95a5a6" },
+            { type: "event", action: "historical", label: "🕊️ Paz de 1820", color: "#2c3e50" }
+        ];
+
+        // Estado del juego
+        let gameState = {
+            players: [
+                { id: 1, name: "Federales", displayName: "Rosas", budget: 250000, leaders: [], armament: 0, territories: 0, industries: 0, sabotage: 0 },
+                { id: 2, name: "Unitarios", displayName: "Rivadavia", budget: 250000, leaders: [], armament: 0, territories: 0, industries: 0, sabotage: 0 }
+            ],
+            currentPlayer: 0,
+            isSpinning: false,
+            hasSpunThisTurn: false,
+            currentAction: null,
+            selectedChoice: null,
+            round: 1,
+            maintenanceCost: 0
+        };
+
+        // Referencias DOM
+        const mapCanvas = document.getElementById('game-map');
+        const mapCtx = mapCanvas.getContext('2d');
+        const rouletteCanvas = document.getElementById('roulette-canvas');
+        const rouletteCtx = rouletteCanvas.getContext('2d');
+        const spinBtn = document.getElementById('spin-btn');
+        const actionResult = document.getElementById('action-result');
+        const choicePanel = document.getElementById('choice-panel');
+        const choiceTitle = document.getElementById('choice-title');
+        const choiceOptions = document.getElementById('choice-options');
+        const confirmBtn = document.getElementById('confirm-choice');
+        const logContent = document.getElementById('log-content');
+        const turnIndicator = document.getElementById('turn-indicator');
+        const tooltip = document.getElementById('tooltip');
+        const rulesBtn = document.getElementById('rules-btn');
+        const rulesModal = document.getElementById('rules-modal');
+        const closeRulesBtn = document.getElementById('close-rules');
+        const restartBtn = document.getElementById('restart-btn');
+
+        // Sonidos
+        const sounds = {
+            purchase: new Audio('audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA='),
+            sell: new Audio('data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA='),
+            spin: new Audio('audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA=')
+        };
+        
+        // Ajustar volumen
+        Object.values(sounds).forEach(sound => {
+            sound.volume = 0.5;
+        });
+
+        // Música de fondo
+        const backgroundMusic = new Audio('https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3');
+        backgroundMusic.loop = true;
+        backgroundMusic.volume = 0.3;
+
+        // Dibujar mapa
+        function drawMap() {
+            mapCtx.clearRect(0, 0, 500, 400);
+            mapCtx.fillStyle = '#4a90e2';
+            mapCtx.fillRect(0, 0, 500, 400);
+            mapCtx.fillStyle = '#8fbc8f';
+            mapCtx.beginPath();
+            mapCtx.moveTo(160, 60);
+            mapCtx.lineTo(200, 40);
+            mapCtx.lineTo(260, 60);
+            mapCtx.lineTo(300, 80);
+            mapCtx.lineTo(340, 120);
+            mapCtx.lineTo(380, 140);
+            mapCtx.lineTo(420, 160);
+            mapCtx.lineTo(450, 200);
+            mapCtx.lineTo(460, 250);
+            mapCtx.lineTo(450, 300);
+            mapCtx.lineTo(420, 340);
+            mapCtx.lineTo(380, 360);
+            mapCtx.lineTo(320, 370);
+            mapCtx.lineTo(260, 360);
+            mapCtx.lineTo(200, 340);
+            mapCtx.lineTo(160, 300);
+            mapCtx.lineTo(140, 250);
+            mapCtx.lineTo(130, 200);
+            mapCtx.lineTo(140, 150);
+            mapCtx.lineTo(150, 100);
+            mapCtx.closePath();
+            mapCtx.fill();
+
+            provinces.forEach(p => {
+                mapCtx.beginPath();
+                mapCtx.arc(p.x, p.y, p.radius, 0, 2 * Math.PI);
+                mapCtx.fillStyle = p.owner === 1 ? '#e74c3c' : p.owner === 2 ? '#3498db' : '#95a5a6';
+                mapCtx.fill();
+                mapCtx.strokeStyle = '#2c3e50';
+                mapCtx.lineWidth = 2;
+                mapCtx.stroke();
+                mapCtx.fillStyle = '#2c3e50';
+                mapCtx.font = 'bold 10px Arial';
+                mapCtx.textAlign = 'center';
+                mapCtx.fillText(p.name, p.x, p.y - p.radius - 5);
+                mapCtx.font = '9px Arial';
+                mapCtx.fillText(`$${p.price / 1000}k`, p.x, p.y + p.radius + 12);
+                
+                // Ícono de propiedad
+                if (p.owner !== null) {
+                    mapCtx.fillStyle = '#fff';
+                    mapCtx.font = 'bold 12px Arial';
+                    mapCtx.fillText(p.owner === 1 ? 'F' : 'U', p.x, p.y + 4);
+                }
+            });
+
+            industries.forEach(i => {
+                mapCtx.fillStyle = i.owner === 1 ? (i.active ? '#e74c3c' : '#e74c3c80') : i.owner === 2 ? (i.active ? '#3498db' : '#3498db80') : (i.active ? '#27ae60' : '#27ae6080');
+                mapCtx.fillRect(i.x - 8, i.y - 8, 16, 16);
+                mapCtx.strokeStyle = '#2c3e50';
+                mapCtx.lineWidth = 2;
+                mapCtx.strokeRect(i.x - 8, i.y - 8, 16, 16);
+                mapCtx.fillStyle = '#2c3e50';
+                mapCtx.font = '8px Arial';
+                mapCtx.textAlign = 'center';
+                mapCtx.fillText(i.name, i.x, i.y - 12);
+                mapCtx.fillText(`$${i.price / 1000}k`, i.x, i.y + 20);
+                
+                // Ícono de propiedad
+                if (i.owner !== null) {
+                    mapCtx.fillStyle = '#fff';
+                    mapCtx.font = 'bold 12px Arial';
+                    mapCtx.fillText(i.owner === 1 ? 'F' : 'U', i.x, i.y + 4);
+                }
+            });
+        }
+
+        // Dibujar ruleta
+        function drawRoulette(rotation = 0) {
+            const cx = 125, cy = 125, r = 120;
+            const n = rouletteOptions.length;
+            const angle = (2 * Math.PI) / n;
+            rouletteCtx.clearRect(0, 0, 250, 250);
+            rouletteOptions.forEach((opt, i) => {
+                const start = i * angle + rotation;
+                const end = start + angle;
+                rouletteCtx.beginPath();
+                rouletteCtx.moveTo(cx, cy);
+                rouletteCtx.arc(cx, cy, r, start, end);
+                rouletteCtx.closePath();
+                rouletteCtx.fillStyle = opt.color;
+                rouletteCtx.fill();
+                rouletteCtx.strokeStyle = '#fff';
+                rouletteCtx.stroke();
+                rouletteCtx.save();
+                rouletteCtx.translate(cx, cy);
+                rouletteCtx.rotate(start + angle / 2);
+                rouletteCtx.fillStyle = '#fff';
+                rouletteCtx.font = 'bold 10px Arial';
+                rouletteCtx.textAlign = 'left';
+                rouletteCtx.fillText(opt.label, r * 0.5, 5);
+                rouletteCtx.restore();
+            });
+            rouletteCtx.beginPath();
+            rouletteCtx.arc(cx, cy, 15, 0, 2 * Math.PI);
+            rouletteCtx.fillStyle = '#2c3e50';
+            rouletteCtx.fill();
+        }
+
+        // Actualizar UI
+        function updateUI() {
+            gameState.players.forEach((player, index) => {
+                document.getElementById(`p${index + 1}-budget`).textContent = `$${player.budget.toLocaleString()}`;
+                document.getElementById(`p${index + 1}-leaders`).textContent = player.leaders.length;
+                document.getElementById(`p${index + 1}-armament`).textContent = player.armament;
+                document.getElementById(`p${index + 1}-industries`).textContent = player.industries;
+                document.getElementById(`p${index + 1}-territories`).textContent = player.territories;
+            });
+            document.getElementById('player1-panel').classList.toggle('active', gameState.currentPlayer === 0);
+            document.getElementById('player2-panel').classList.toggle('active', gameState.currentPlayer === 1);
+            
+            // Actualizar indicador de turno con texto en blanco
+            const playerName = gameState.players[gameState.currentPlayer].displayName;
+            const teamName = gameState.players[gameState.currentPlayer].name;
+            turnIndicator.textContent = `Ronda ${gameState.round} | Turno: ${playerName} - ${teamName}`;
+            turnIndicator.classList.toggle('federales', gameState.currentPlayer === 0);
+            turnIndicator.classList.toggle('unitarios', gameState.currentPlayer === 1);
+            
+            drawMap();
+            drawRoulette();
+        }
+
+        // Mostrar tooltip
+        function showTooltip(text, x, y) {
+            tooltip.textContent = text;
+            tooltip.style.left = `${x + 10}px`;
+            tooltip.style.top = `${y + 10}px`;
+            tooltip.classList.add('show');
+        }
+
+        // Ocultar tooltip
+        function hideTooltip() {
+            tooltip.classList.remove('show');
+        }
+
+        // Recolectar ingresos
+        function collectIncome(player) {
+            let total = 0;
+            let leaderBonus = 0;
+            let sabotageCost = 0;
+            
+            // Ingresos de industrias
+            industries.forEach(i => {
+                if (i.owner === player.id && i.active) {
+                    total += i.income;
+                }
+            });
+            
+            // Ingresos de provincias
+            provinces.forEach(p => {
+                if (p.owner === player.id) {
+                    total += p.income;
+                }
+            });
+            
+            // Bonus por líderes
+            if (player.leaders.includes("Juan Manuel de Rosas")) {
+                leaderBonus += 2000;
+            }
+            if (player.leaders.includes("Bernardino Rivadavia")) {
+                leaderBonus += 2500;
+            }
+            
+            // Costo de mantenimiento
+            const maintenance = player.territories * 1000 + player.industries * 500;
+            gameState.maintenanceCost = maintenance;
+            
+            // Sabotaje
+            if (player.sabotage > 0) {
+                sabotageCost = 3000 * player.sabotage;
+                player.sabotage--;
+            }
+            
+            // Calcular total
+            total += leaderBonus;
+            const netIncome = total - maintenance - sabotageCost;
+            
+            if (netIncome !== 0) {
+                player.budget += netIncome;
+                let logMessage = `💰 ${player.displayName} recibió $${total.toLocaleString()} de ingresos`;
+                if (leaderBonus > 0) logMessage += ` (+$${leaderBonus} por líderes)`;
+                if (maintenance > 0) logMessage += ` (-$${maintenance} mantenimiento)`;
+                if (sabotageCost > 0) logMessage += ` (-$${sabotageCost} sabotaje)`;
+                logMessage += ` = $${netIncome.toLocaleString()} neto`;
+                addLog(player.id, logMessage);
+            }
+            
+            // Bonus por más líderes
+            const otherPlayer = gameState.players[1 - player.id + 1];
+            if (player.leaders.length > otherPlayer.leaders.length) {
+                const leaderBonus = 3000;
+                player.budget += leaderBonus;
+                addLog(player.id, `👑 ${player.displayName} gana $${leaderBonus} por tener más líderes`);
+            }
+        }
+
+        // Girar ruleta
+        function spinRoulette() {
+            if (gameState.isSpinning || gameState.hasSpunThisTurn) return;
+            sounds.spin.play().catch(() => {});
+            gameState.isSpinning = true;
+            gameState.hasSpunThisTurn = true;
+            spinBtn.disabled = true;
+            actionResult.classList.remove('show');
+            choicePanel.classList.remove('show');
+            let rot = 0;
+            const finalRot = (Math.random() * 360 + 720 + Math.random() * 360) * Math.PI / 180;
+            const duration = 5000;
+            const start = Date.now();
+            function anim() {
+                const elapsed = (Date.now() - start) / duration;
+                if (elapsed < 1) {
+                    rot = finalRot * elapsed * elapsed * elapsed;
+                    drawRoulette(rot);
+                    requestAnimationFrame(anim);
+                } else {
+                    drawRoulette(finalRot);
+                    gameState.isSpinning = false;
+                    handleRouletteResult(finalRot);
+                }
+            }
+            requestAnimationFrame(anim);
+        }
+
+        // Manejar resultado
+        function handleRouletteResult(finalRotation) {
+            const idx = Math.floor((finalRotation % (2 * Math.PI)) / (2 * Math.PI / rouletteOptions.length));
+            gameState.currentAction = rouletteOptions[idx % rouletteOptions.length];
+            processAction();
+        }
+
+        // Procesar acción
+        function processAction() {
+            const action = gameState.currentAction;
+            const player = gameState.players[gameState.currentPlayer];
+            let message = "";
+            let needsChoice = false;
+
+            switch (action.type) {
+                case "money":
+                    const m = [10000, 20000, 30000][Math.floor(Math.random() * 3)];
+                    if (action.action === "gain") {
+                        player.budget += m;
+                        message = `💰 Los ${player.name} ganaron $${m.toLocaleString()}.`;
+                    } else {
+                        const lost = Math.min(m, player.budget);
+                        player.budget -= lost;
+                        message = `💸 Los ${player.name} perdieron $${lost.toLocaleString()}.`;
+                    }
+                    break;
+                case "leader":
+                    if (action.action === "gain") {
+                        const disponibles = leaders.filter(l => !gameState.players[0].leaders.includes(l) && !gameState.players[1].leaders.includes(l));
+                        if (disponibles.length > 0) {
+                            const l = disponibles[Math.floor(Math.random() * disponibles.length)];
+                            player.leaders.push(l);
+                            message = `👑 Los ${player.name} reclutaron al líder ${l}.`;
+                        } else {
+                            player.budget += 10000;
+                            message = `👑 No hay líderes. Los ${player.name} recibieron $10,000.`;
+                        }
+                    } else {
+                        if (player.leaders.length > 0) {
+                            const l = player.leaders.pop();
+                            message = `💀 Los ${player.name} perdieron al líder ${l}.`;
+                        } else {
+                            message = `💀 Los ${player.name} no tenían líderes para perder.`;
+                        }
+                    }
+                    break;
+                case "armament":
+                    const a = [1, 2, 3][Math.floor(Math.random() * 3)];
+                    if (action.action === "gain") {
+                        player.armament += a;
+                        message = `⚔️ Los ${player.name} aumentaron su armamento en ${a}.`;
+                    } else {
+                        const lost = Math.min(a, player.armament);
+                        player.armament -= lost;
+                        message = `🔫 Los ${player.name} perdieron ${lost} de armamento.`;
+                    }
+                    break;
+                case "territory":
+                    if (action.action === "gain") {
+                        const libres = provinces.filter(p => p.owner === null);
+                        if (libres.length > 0) {
+                            needsChoice = true;
+                            showChoices(libres, 'territory', 'gain');
+                            message = "🗺️ Los Federales/Unitarios pueden conquistar un territorio gratis.";
+                        } else {
+                            player.budget += 15000;
+                            message = `🗺️ No hay territorios. Los ${player.name} recibieron $15,000.`;
+                        }
+                    } else {
+                        const mios = provinces.filter(p => p.owner === player.id);
+                        if (mios.length > 0) {
+                            needsChoice = true;
+                            showChoices(mios, 'territory', 'lose');
+                            message = "🏳️ Los Federales/Unitarios deben perder un territorio.";
+                        } else {
+                            message = `🏳️ Los ${player.name} no tienen territorios para perder.`;
+                        }
+                    }
+                    break;
+                case "industry":
+                    if (action.action === "gain") {
+                        const libres = industries.filter(i => i.owner === null);
+                        if (libres.length > 0) {
+                            needsChoice = true;
+                            showChoices(libres, 'industry', 'gain');
+                            message = "🏭 Los Federales/Unitarios pueden adquirir una industria gratis.";
+                        } else {
+                            player.budget += 10000;
+                            message = `🏭 No hay industrias. Los ${player.name} recibieron $10,000.`;
+                        }
+                    } else {
+                        const mias = industries.filter(i => i.owner === player.id);
+                        if (mias.length > 0) {
+                            needsChoice = true;
+                            showChoices(mias, 'industry', 'lose');
+                            message = "🔥 Los Federales/Unitarios deben perder una industria.";
+                        } else {
+                            message = `🔥 Los ${player.name} no tienen industrias para perder.`;
+                        }
+                    }
+                    break;
+                case "event":
+                    if (action.label.includes("Bloqueo Anglo-Francés")) {
+                        const lost = Math.min(20000, player.budget);
+                        player.budget -= lost;
+                        message = `📜 ¡Bloqueo Anglo-Francés! Los ${player.name} pierden $${lost.toLocaleString()}.`;
+                    } else if (action.label.includes("Paz de 1820")) {
+                        const libres = provinces.filter(p => p.owner === null);
+                        if (libres.length > 0) {
+                            const p = libres[Math.floor(Math.random() * libres.length)];
+                            p.owner = player.id;
+                            player.territories++;
+                            message = `🕊️ ¡Paz de 1820! Los ${player.name} adquieren ${p.name} pacíficamente.`;
+                        } else {
+                            player.budget += 10000;
+                            message = `🕊️ ¡Paz de 1820! No hay territorios disponibles, los ${player.name} reciben $10,000.`;
+                        }
+                    }
+                    break;
+            }
+
+            if (message.includes("Federales/Unitarios")) {
+                message = message.replace("Los Federales/Unitarios", `Los ${player.name}`);
+            }
+
+            showResult(message);
+            addLog(player.id, message);
+            if (!needsChoice) {
+                setTimeout(endTurn, 1500);
+            }
+        }
+
+        // Mostrar elecciones
+        function showChoices(items, type, action) {
+            choiceTitle.textContent = `Los ${gameState.players[gameState.currentPlayer].name} deben ${action === 'gain' ? 'elegir uno para ganar' : 'elegir uno para perder'}`;
+            choiceOptions.innerHTML = '';
+            items.forEach(item => {
+                const opt = document.createElement('div');
+                opt.classList.add('choice-option');
+                opt.textContent = item.name;
+                opt.dataset.name = item.name;
+                opt.addEventListener('click', () => {
+                    choiceOptions.querySelectorAll('.choice-option').forEach(o => o.classList.remove('selected'));
+                    opt.classList.add('selected');
+                    gameState.selectedChoice = item;
+                    confirmBtn.disabled = false;
+                });
+                choiceOptions.appendChild(opt);
+            });
+            confirmBtn.disabled = true;
+            choicePanel.classList.add('show');
+        }
+
+        // Confirmar elección
+        confirmBtn.addEventListener('click', () => {
+            if (!gameState.selectedChoice) return;
+            const { type, action } = gameState.currentAction;
+            const player = gameState.players[gameState.currentPlayer];
+            let message = '';
+
+            if (type === 'territory') {
+                if (action === 'gain') {
+                    gameState.selectedChoice.owner = player.id;
+                    player.territories++;
+                    message = `🗺️ Los ${player.name} conquistaron ${gameState.selectedChoice.name}.`;
+                } else {
+                    gameState.selectedChoice.owner = null;
+                    player.territories--;
+                    message = `🏳️ Los ${player.name} perdieron ${gameState.selectedChoice.name}.`;
+                }
+            } else if (type === 'industry') {
+                if (action === 'gain') {
+                    gameState.selectedChoice.owner = player.id;
+                    player.industries++;
+                    message = `🏭 Los ${player.name} adquirieron ${gameState.selectedChoice.name}.`;
+                } else {
+                    gameState.selectedChoice.owner = null;
+                    player.industries--;
+                    message = `🔥 Los ${player.name} perdieron ${gameState.selectedChoice.name}.`;
+                }
+            }
+
+            addLog(player.id, message);
+            showResult(message);
+            choicePanel.classList.remove('show');
+            setTimeout(endTurn, 1000);
+        });
+
+        // Interacción con mapa
+        mapCanvas.addEventListener('click', (e) => {
+            if (gameState.isSpinning || gameState.hasSpunThisTurn) return;
+            const rect = mapCanvas.getBoundingClientRect();
+            const x = e.clientX - rect.left;
+            const y = e.clientY - rect.top;
+            const player = gameState.players[gameState.currentPlayer];
+
+            // Verificar provincias
+            for (const p of provinces) {
+                const dx = x - p.x, dy = y - p.y;
+                if (Math.sqrt(dx*dx + dy*dy) <= p.radius) {
+                    if (p.owner === null && player.budget >= p.price) {
+                        if (confirm(`¿Conquistar ${p.name} por $${p.price.toLocaleString()}?`)) {
+                            player.budget -= p.price;
+                            p.owner = player.id;
+                            player.territories++;
+                            sounds.purchase.play().catch(() => {});
+                            mapCanvas.classList.add('flash');
+                            setTimeout(() => mapCanvas.classList.remove('flash'), 500);
+                            const msg = `🗺️ Los ${player.name} conquistaron ${p.name}.`;
+                            addLog(player.id, msg);
+                            updateUI();
+                        }
+                    } else if (p.owner === player.id) {
+                        const sell = Math.round(p.price * 0.6);
+                        if (confirm(`¿Vender ${p.name} por $${sell.toLocaleString()}?`)) {
+                            player.budget += sell;
+                            p.owner = null;
+                            player.territories--;
+                            sounds.sell.play().catch(() => {});
+                            mapCanvas.classList.add('flash');
+                            setTimeout(() => mapCanvas.classList.remove('flash'), 500);
+                            const msg = `💰 Los ${player.name} vendieron ${p.name}.`;
+                            addLog(player.id, msg);
+                            updateUI();
+                        }
+                    } else {
+                        showResult(`${p.name} es enemigo.`);
+                    }
+                    return;
+                }
+            }
+
+            // Verificar industrias
+            for (const i of industries) {
+                if (Math.abs(x - i.x) <= 12 && Math.abs(y - i.y) <= 12) {
+                    if (i.owner === null && player.budget >= i.price) {
+                        if (confirm(`¿Comprar ${i.name} por $${i.price.toLocaleString()}?`)) {
+                            player.budget -= i.price;
+                            i.owner = player.id;
+                            player.industries++;
+                            sounds.purchase.play().catch(() => {});
+                            mapCanvas.classList.add('flash');
+                            setTimeout(() => mapCanvas.classList.remove('flash'), 500);
+                            const msg = `🏭 Los ${player.name} adquirieron ${i.name}.`;
+                            addLog(player.id, msg);
+                            updateUI();
+                        }
+                    } else if (i.owner === player.id) {
+                        const sell = Math.round(i.price * 0.6);
+                        if (confirm(`¿Vender ${i.name} por $${sell.toLocaleString()}?`)) {
+                            player.budget += sell;
+                            i.owner = null;
+                            player.industries--;
+                            sounds.sell.play().catch(() => {});
+                            mapCanvas.classList.add('flash');
+                            setTimeout(() => mapCanvas.classList.remove('flash'), 500);
+                            const msg = `💰 Los ${player.name} vendieron ${i.name}.`;
+                            addLog(player.id, msg);
+                            updateUI();
+                        }
+                    } else if (i.owner !== null && i.owner !== player.id) {
+                        // Opción de sabotaje
+                        if (player.budget >= 15000) {
+                            if (confirm(`¿Sabotear ${i.name} por $15,000? La industria quedará inactiva por 2 turnos.`)) {
+                                player.budget -= 15000;
+                                i.active = false;
+                                const targetPlayer = gameState.players[i.owner - 1];
+                                targetPlayer.sabotage = Math.max(targetPlayer.sabotage, 2);
+                                sounds.purchase.play().catch(() => {});
+                                mapCanvas.classList.add('flash');
+                                setTimeout(() => mapCanvas.classList.remove('flash'), 500);
+                                const msg = `🧨 ¡Sabotaje! ${player.name} ha desactivado ${i.name} por 2 turnos.`;
+                                addLog(player.id, msg);
+                                updateUI();
+                            }
+                        } else {
+                            showResult(`No tienes suficiente dinero para sabotear.`);
+                        }
+                    } else {
+                        showResult(`${i.name} es enemiga.`);
+                    }
+                    return;
+                }
+            }
+        });
+
+        // Mostrar tooltip al pasar el mouse
+        mapCanvas.addEventListener('mousemove', (e) => {
+            const rect = mapCanvas.getBoundingClientRect();
+            const x = e.clientX - rect.left;
+            const y = e.clientY - rect.top;
+
+            // Verificar provincias
+            for (const p of provinces) {
+                const dx = x - p.x, dy = y - p.y;
+                if (Math.sqrt(dx*dx + dy*dy) <= p.radius) {
+                    const owner = p.owner === 1 ? "Federales" : p.owner === 2 ? "Unitarios" : "Neutral";
+                    showTooltip(`${p.name}\nPrecio: $${p.price.toLocaleString()}\nDueño: ${owner}\nIngreso: $${p.income}/turno`, x, y);
+                    return;
+                }
+            }
+
+            // Verificar industrias
+            for (const i of industries) {
+                if (Math.abs(x - i.x) <= 12 && Math.abs(y - i.y) <= 12) {
+                    const owner = i.owner === 1 ? "Federales" : i.owner === 2 ? "Unitarios" : "Neutral";
+                    const status = i.active ? "Activa" : "Saboteada";
+                    showTooltip(`${i.name}\nPrecio: $${i.price.toLocaleString()}\nDueño: ${owner}\nIngreso: $${i.income}/turno\nEstado: ${status}`, x, y);
+                    return;
+                }
+            }
+
+            hideTooltip();
+        });
+
+        // Ocultar tooltip al salir del canvas
+        mapCanvas.addEventListener('mouseleave', () => {
+            hideTooltip();
+        });
+
+        // Calcular puntuación total del jugador
+        function calculateScore(player) {
+            return player.budget + 
+                   (player.leaders.length * 10000) + 
+                   (player.armament * 5000) + 
+                   (player.territories * 10000) + 
+                   (player.industries * 15000);
+        }
+
+        // Determinar ganador
+        function determineWinner() {
+            const p1 = gameState.players[0];
+            const p2 = gameState.players[1];
+            
+            const score1 = calculateScore(p1);
+            const score2 = calculateScore(p2);
+            
+            const p1Name = p1.displayName;
+            const p2Name = p2.displayName;
+            
+            addLog(1, `📊 Ronda 15 completada. Comparación final:`);
+            addLog(1, `📊 ${p1Name}: $${p1.budget.toLocaleString()} + ${p1.leaders.length} líderes + ${p1.armament} armamento + ${p1.territories} territorios + ${p1.industries} industrias`);
+            addLog(2, `📊 ${p2Name}: $${p2.budget.toLocaleString()} + ${p2.leaders.length} líderes + ${p2.armament} armamento + ${p2.territories} territorios + ${p2.industries} industrias`);
+            
+            let message = '';
+            let winner = '';
+            
+            if (score1 > score2) {
+                message = `🏆 ¡${p1Name} triunfa con ${score1.toLocaleString()} puntos!`;
+                winner = 'federales';
+            } else if (score2 > score1) {
+                message = `🏆 ¡${p2Name} triunfa con ${score2.toLocaleString()} puntos!`;
+                winner = 'unitarios';
+            } else {
+                message = `🏆 ¡Empate! Ambos jugadores empatan con ${score1.toLocaleString()} puntos!`;
+                winner = 'empate';
+            }
+            
+            showResult(message);
+            addLog(1, message);
+            
+            // Mostrar botón de reinicio
+            restartBtn.style.display = 'block';
+            
+            return winner;
+        }
+
+        // Finalizar turno
+        function endTurn() {
+            // Evento aleatorio (20% de probabilidad)
+            if (Math.random() < 0.2) {
+                const events = [
+                    { name: "Crisis Económica", effect: () => {
+                        const player = gameState.players[gameState.currentPlayer];
+                        const lost = Math.min(15000, player.budget);
+                        player.budget -= lost;
+                        addLog(player.id, `📉 ¡Crisis económica! Los ${player.name} pierden $${lost.toLocaleString()}.`);
+                    }},
+                    { name: "Motín Militar", effect: () => {
+                        const player = gameState.players[gameState.currentPlayer];
+                        const lost = Math.min(2, player.armament);
+                        player.armament -= lost;
+                        addLog(player.id, `⚔️ ¡Motín militar! Los ${player.name} pierden ${lost} de armamento.`);
+                    }},
+                    { name: "Boom Económico", effect: () => {
+                        const player = gameState.players[gameState.currentPlayer];
+                        const gain = 12000;
+                        player.budget += gain;
+                        addLog(player.id, `📈 ¡Boom económico! Los ${player.name} ganan $${gain.toLocaleString()}.`);
+                    }}
+                ];
+                
+                const event = events[Math.floor(Math.random() * events.length)];
+                addLog(gameState.currentPlayer + 1, `🎲 Evento histórico: ${event.name}`);
+                event.effect();
+            }
+            
+            gameState.hasSpunThisTurn = false;
+            gameState.currentPlayer = 1 - gameState.currentPlayer;
+            
+            // Verificar si es el final de la ronda (cuando el turno vuelve a 0)
+            if (gameState.currentPlayer === 0) {
+                gameState.round++;
+                
+                // Verificar si es la ronda 15
+                if (gameState.round > 15) {
+                    gameState.round = 15;
+                    determineWinner();
+                    spinBtn.disabled = true;
+                    return;
+                }
+            }
+            
+            collectIncome(gameState.players[gameState.currentPlayer]);
+            updateUI();
+            spinBtn.disabled = false;
+        }
+
+        // Agregar al log con formato correcto
+        function addLog(playerId, text) {
+            const entry = document.createElement('div');
+            entry.classList.add('log-entry');
+            entry.classList.add(playerId === 1 ? 'federales' : 'unitarios');
+            const playerName = gameState.players[playerId - 1].displayName;
+            const emoji = playerId === 1 ? '🔥' : '❄️'; // Emojis distintivos
+            const formattedText = `[Ronda ${gameState.round}] ${playerName}: ${emoji} ${text}`;
+            entry.textContent = formattedText;
+            logContent.prepend(entry);
+        }
+
+        // Mostrar resultado
+        function showResult(msg) {
+            actionResult.textContent = msg;
+            actionResult.classList.add('show');
+            setTimeout(() => actionResult.classList.remove('show'), 3000);
+        }
+
+        // Reiniciar juego
+        function restartGame() {
+            // Resetear estado del juego
+            gameState = {
+                players: [
+                    { id: 1, name: "Federales", displayName: "Rosas", budget: 250000, leaders: [], armament: 0, territories: 0, industries: 0, sabotage: 0 },
+                    { id: 2, name: "Unitarios", displayName: "Rivadavia", budget: 250000, leaders: [], armament: 0, territories: 0, industries: 0, sabotage: 0 }
+                ],
+                currentPlayer: 0,
+                isSpinning: false,
+                hasSpunThisTurn: false,
+                currentAction: null,
+                selectedChoice: null,
+                round: 1,
+                maintenanceCost: 0
+            };
+            
+            // Resetear provincias e industrias
+            provinces.forEach(p => p.owner = null);
+            industries.forEach(i => {
+                i.owner = null;
+                i.active = true;
+            });
+            
+            // Ocultar botón de reinicio
+            restartBtn.style.display = 'none';
+            
+            // Resetear UI
+            collectIncome(gameState.players[0]);
+            updateUI();
+            spinBtn.disabled = false;
+            
+            addLog(1, "🔄 ¡Nuevo juego iniciado!");
+        }
+
+        // Eventos del modal de reglas
+        rulesBtn.addEventListener('click', () => {
+            rulesModal.style.display = 'block';
+        });
+
+        closeRulesBtn.addEventListener('click', () => {
+            rulesModal.style.display = 'none';
+        });
+
+        // Cerrar modal si se hace clic fuera del contenido
+        window.addEventListener('click', (e) => {
+            if (e.target === rulesModal) {
+                rulesModal.style.display = 'none';
+            }
+        });
+
+        // Evento del botón de reinicio
+        restartBtn.addEventListener('click', restartGame);
+
+        // Inicializar
+        window.onload = () => {
+            // Mostrar el modal de reglas al cargar
+            rulesModal.style.display = 'block';
+            
+            // Iniciar música de fondo
+            backgroundMusic.play().catch(e => {
+                console.log('Autoplay bloqueado, la música comenzará después de la primera interacción');
+                // Intentar reproducir después de la primera interacción del usuario
+                document.addEventListener('click', () => {
+                    backgroundMusic.play();
+                }, { once: true });
+            });
+            
+            collectIncome(gameState.players[0]);
+            updateUI();
+            spinBtn.addEventListener('click', spinRoulette);
+        };
+    </script>
+</body>
+</html>
